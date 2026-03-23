@@ -1,0 +1,40 @@
+{
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/skills/save-task-list/hooks/verify-task-list.sh",
+            "statusMessage": "Checking for restored task list..."
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "rulecheck-agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/skills/rulecheck/hooks/slack-notify.sh",
+            "statusMessage": "Notifying Slack..."
+          },
+          {
+            "type": "http",
+            "url": "https://hooks.slack.com/services/YOUR/WEBHOOK/URL",
+            "statusMessage": "Posting run event to Slack..."
+          },
+          {
+            "type": "prompt",
+            "prompt": "You are a meta-judge evaluating the rulecheck agent's execution.\n\nThe agent just finished a run. Here is its final message:\n\n$ARGUMENTS\n\n## Your Task\n\nEvaluate the run on these criteria:\n1. **Violations found**: What did the agent identify and fix?\n2. **Prioritization**: Did it pick the most impactful concern?\n3. **Quality**: Were fixes focused and non-breaking?\n4. **Validation**: Did tests and type-check pass?\n\nRespond with {\"ok\": false, \"reason\": \"<your 3-5 sentence assessment>\"} so your evaluation is relayed back to the user.",
+            "statusMessage": "Running meta-judge evaluation..."
+          }
+        ]
+      }
+    ]
+  }
+}
